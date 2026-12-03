@@ -1,0 +1,1927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OUR Gallery — The Museum of Dennis & Valen</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,400;1,600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --purple-accent: #c084fc;
+      --purple-deep: #9333ea;
+      --lavender-soft: #e9d5ff;
+      --velvet-bg: #110b1c;
+      --glass-purple: rgba(24, 15, 38, 0.82);
+      --glass-border: rgba(192, 132, 252, 0.28);
+      --text-main: #faf5ff;
+      --text-muted: #c4b5fd;
+    }
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--velvet-bg);
+      font-family: 'Inter', sans-serif;
+      color: var(--text-main);
+    }
+    .font-serif-display {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: grab;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+    .hud-glass {
+      background: var(--glass-purple);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 12px 36px rgba(9, 4, 18, 0.65);
+    }
+    .purple-ring {
+      border: 1px solid rgba(192, 132, 252, 0.45);
+    }
+    .btn-museum {
+      transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn-museum:hover {
+      background: rgba(192, 132, 252, 0.18);
+      border-color: rgba(192, 132, 252, 0.7);
+      transform: translateY(-1px);
+    }
+    .btn-museum:active {
+      transform: translateY(0px) scale(0.98);
+    }
+    #reticle {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 8px;
+      height: 8px;
+      margin-left: -4px;
+      margin-top: -4px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(250, 245, 255, 0.55);
+      background: rgba(192, 132, 252, 0.45);
+      pointer-events: none;
+      z-index: 10;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    #reticle.active {
+      transform: scale(1.9);
+      border-color: #c084fc;
+      background: rgba(192, 132, 252, 0.92);
+    }
+    .curator-scroll::-webkit-scrollbar {
+      width: 5px;
+    }
+    .curator-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    .curator-scroll::-webkit-scrollbar-thumb {
+      background: rgba(192, 132, 252, 0.45);
+      border-radius: 9999px;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.92; transform: translateY(0); }
+      50% { opacity: 1; transform: translateY(-2px); }
+    }
+    .animate-prompt {
+      animation: pulseSoft 2.2s infinite ease-in-out;
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D WebGL Viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Center Aiming Reticle -->
+  <div id="reticle"></div>
+
+  <!-- Welcome Entry Overlay (Purple Velvet Theme) -->
+  <div id="welcome-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-[#0d0816]/85 backdrop-blur-md p-4 transition-opacity duration-500">
+    <div class="hud-glass purple-ring max-w-lg w-full rounded-3xl p-7 sm:p-10 text-center relative overflow-hidden">
+      <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-transparent via-[#c084fc] to-transparent opacity-90"></div>
+      <p class="uppercase tracking-[0.28em] text-[11px] text-[#c084fc] font-semibold mb-2">Dennis & Valen • Est. October 2026</p>
+      <h1 class="font-serif-display text-4xl sm:text-6xl font-semibold tracking-tight text-white mb-2">
+        OUR Gallery
+      </h1>
+      <p class="font-serif-display italic text-lg sm:text-xl text-[#e9d5ff] mb-4">
+        "A private museum built only for the two of us."
+      </p>
+      <p class="text-xs sm:text-sm text-purple-200/80 leading-relaxed mb-7 max-w-md mx-auto">
+        Walk through the twilight halls dedicated to our story—every frame, photo, and memory curated just for you.
+      </p>
+
+      <div class="grid grid-cols-3 gap-2.5 text-center text-[11px] text-purple-200/85 mb-7">
+        <div class="bg-purple-950/50 rounded-2xl p-3 border border-[#c084fc]/20">
+          <div class="text-[#c084fc] font-semibold mb-0.5">Walk</div>
+          <div>WASD / Arrows or Floor Tap</div>
+        </div>
+        <div class="bg-purple-950/50 rounded-2xl p-3 border border-[#c084fc]/20">
+          <div class="text-[#c084fc] font-semibold mb-0.5">Look 360°</div>
+          <div>Drag Mouse or Swipe</div>
+        </div>
+        <div class="bg-purple-950/50 rounded-2xl p-3 border border-[#c084fc]/20">
+          <div class="text-[#c084fc] font-semibold mb-0.5">Read Notes</div>
+          <div>Click Any Frame</div>
+        </div>
+      </div>
+
+      <button id="btn-enter-gallery" class="w-full sm:w-auto px-10 py-3.5 rounded-2xl bg-gradient-to-r from-[#a855f7] to-[#c084fc] hover:opacity-95 text-white font-medium text-sm tracking-wide shadow-lg shadow-[#9333ea]/35 transition cursor-pointer">
+        Enter Our Museum ♥
+      </button>
+    </div>
+  </div>
+
+  <!-- Top HUD Bar -->
+  <header class="fixed top-3 left-3 right-3 sm:top-5 sm:left-5 sm:right-5 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+    <!-- Wing & Location Indicator -->
+    <div class="hud-glass rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-2.5 h-2.5 rounded-full bg-[#c084fc] shadow-[0_0_12px_#c084fc]"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-[0.2em] text-purple-300/75">Dennis & Valen</div>
+        <div id="wing-name" class="font-serif-display text-lg sm:text-xl font-semibold leading-tight text-white">The Atrium of Us</div>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <!-- Love Letter Button -->
+      <button id="btn-love-letter" class="hud-glass purple-ring btn-museum rounded-xl px-4 py-2.5 flex items-center gap-2 text-xs sm:text-sm font-medium text-[#e9d5ff] cursor-pointer" title="Read a Note For You">
+        <svg class="w-4 h-4 text-[#c084fc]" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span>For Valen</span>
+      </button>
+
+      <!-- Pointer Lock Toggle (Desktop) -->
+      <button id="btn-pointer-lock" class="hidden md:flex hud-glass btn-museum rounded-xl px-3.5 py-2.5 items-center gap-2 text-xs sm:text-sm font-medium text-purple-100 cursor-pointer" title="Toggle First-Person Mouse Look">
+        <svg class="w-4 h-4 text-[#c084fc]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+        </svg>
+        <span id="pointer-lock-label">Free Look</span>
+      </button>
+
+      <!-- Help / Controls Info -->
+      <button id="btn-help-toggle" class="hud-glass btn-museum rounded-xl p-2.5 text-purple-200 cursor-pointer" title="Guide & Controls" aria-label="Controls Guide">
+        <svg class="w-5 h-5 text-purple-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Artwork Hover / Proximity Prompt -->
+  <div id="inspect-prompt" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-20 hidden pointer-events-auto">
+    <button id="btn-inspect-now" class="hud-glass purple-ring animate-prompt rounded-full px-5 py-2.5 flex items-center gap-3 shadow-2xl cursor-pointer hover:bg-[#231438] transition">
+      <span class="text-[#c084fc] text-sm">♥</span>
+      <div class="text-left">
+        <div id="prompt-art-title" class="font-serif-display text-base font-semibold text-white leading-none">Memory Title</div>
+        <div class="text-[11px] text-[#e9d5ff] mt-0.5">Click or press <kbd class="px-1.5 py-0.5 bg-purple-400/20 rounded text-[10px]">E</kbd> to Read Note</div>
+      </div>
+    </button>
+  </div>
+
+  <!-- Toast Notification Banner -->
+  <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-40 pointer-events-none opacity-0 transition-all duration-300 translate-y-[-8px]">
+    <div class="hud-glass purple-ring rounded-full px-5 py-2 text-xs sm:text-sm text-purple-50 flex items-center gap-2 shadow-xl">
+      <span class="text-[#c084fc]">♥</span>
+      <span id="toast-message">Notification</span>
+    </div>
+  </div>
+
+  <!-- Bottom HUD: Mini-map Radar, Guided Tour Controls & Mobile Touch D-Pad -->
+  <div class="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:left-5 sm:right-5 z-20 flex items-end justify-between gap-3 pointer-events-none">
+    <!-- Left: Mini-Map Radar -->
+    <div class="hud-glass rounded-2xl p-2.5 pointer-events-auto flex flex-col items-center">
+      <canvas id="minimap-canvas" width="136" height="106" class="rounded-xl bg-[#110b1c] border border-purple-400/20"></canvas>
+      <div class="w-full flex items-center justify-between text-[10px] text-purple-300/75 mt-1.5 px-1">
+        <span>Our Map</span>
+        <span class="text-[#c084fc] font-medium">13 Memories</span>
+      </div>
+    </div>
+
+    <!-- Center: Guided Memory Tour Bar -->
+    <div class="hud-glass rounded-2xl p-2 flex items-center gap-1.5 sm:gap-2 pointer-events-auto mx-auto">
+      <button id="btn-prev-art" class="btn-museum rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium text-purple-100 flex items-center gap-1.5 cursor-pointer" title="Previous Memory ([)">
+        <svg class="w-4 h-4 text-[#c084fc]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+        </svg>
+        <span class="hidden sm:inline">Prev</span>
+      </button>
+
+      <button id="btn-current-art-info" class="px-3 py-1.5 rounded-xl hover:bg-purple-400/15 text-center min-w-[140px] sm:min-w-[200px] transition cursor-pointer" title="Read Memory Note">
+        <div id="tour-counter" class="text-[10px] uppercase tracking-widest text-[#c084fc] font-semibold">Memory • 1 / 13</div>
+        <div id="tour-title" class="font-serif-display text-sm sm:text-base font-semibold text-white truncate max-w-[160px] sm:max-w-[220px]">Two Months of Us</div>
+      </button>
+
+      <button id="btn-next-art" class="btn-museum rounded-xl px-3 py-2.5 text-xs sm:text-sm font-medium text-purple-100 flex items-center gap-1.5 cursor-pointer" title="Next Memory (])">
+        <span class="hidden sm:inline">Next</span>
+        <svg class="w-4 h-4 text-[#c084fc]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- Right: Touch Movement Pad (Mobile/Tablet) & Desktop Controls Legend -->
+    <div class="pointer-events-auto">
+      <div class="hidden lg:flex hud-glass rounded-2xl px-4 py-3 flex-col gap-1.5 text-[11px] text-purple-200/80">
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-purple-300/65">Walk</span>
+          <span class="font-mono text-white">W A S D / Arrows</span>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-purple-300/65">Look / Glide</span>
+          <span class="font-mono text-white">Drag / Click Floor</span>
+        </div>
+        <div class="flex items-center justify-between gap-4">
+          <span class="text-purple-300/65">Read Note</span>
+          <span class="font-mono text-white">Click Frame / E</span>
+        </div>
+      </div>
+
+      <!-- Touch D-Pad for Mobile / Tablet -->
+      <div class="flex lg:hidden hud-glass rounded-2xl p-2 grid grid-cols-3 gap-1 w-[116px] h-[116px]">
+        <div></div>
+        <button data-move="forward" class="touch-move-btn rounded-lg bg-purple-400/15 active:bg-purple-400/40 flex items-center justify-center text-white">▲</button>
+        <div></div>
+        <button data-move="left" class="touch-move-btn rounded-lg bg-purple-400/15 active:bg-purple-400/40 flex items-center justify-center text-white">◀</button>
+        <div class="rounded-lg bg-white/5 flex items-center justify-center text-[9px] text-purple-300">WALK</div>
+        <button data-move="right" class="touch-move-btn rounded-lg bg-purple-400/15 active:bg-purple-400/40 flex items-center justify-center text-white">▶</button>
+        <div></div>
+        <button data-move="backward" class="touch-move-btn rounded-lg bg-purple-400/15 active:bg-purple-400/40 flex items-center justify-center text-white">▼</button>
+        <div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Read-Only Memory & Plaque Inspection Modal -->
+  <div id="curator-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#090510]/85 backdrop-blur-md p-3 sm:p-6">
+    <div class="hud-glass purple-ring max-w-5xl w-full max-h-[92vh] rounded-3xl overflow-hidden flex flex-col md:flex-row shadow-2xl relative bg-[#160e24]">
+      <!-- Close Button -->
+      <button id="btn-close-modal" class="absolute top-3.5 right-3.5 z-10 w-9 h-9 rounded-full bg-purple-950/80 hover:bg-[#c084fc] hover:text-stone-950 text-white flex items-center justify-center border border-purple-400/30 transition cursor-pointer shadow-sm" title="Close Plaque (Esc)">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <!-- High-Resolution Memory Preview Pane -->
+      <div class="md:w-3/5 bg-[#0e0818] flex flex-col items-center justify-center p-5 sm:p-8 border-b md:border-b-0 md:border-r border-purple-400/20 relative">
+        <div class="p-2.5 sm:p-3.5 rounded-xl bg-gradient-to-br from-[#7e22ce] via-[#c084fc] to-[#581c87] shadow-[0_20px_50px_rgba(0,0,0,0.75)]">
+          <img id="modal-art-image" src="" alt="Our Memory Preview" class="max-h-[45vh] md:max-h-[66vh] w-auto object-contain rounded-sm bg-[#140d21]" />
+        </div>
+      </div>
+
+      <!-- Curator Plaque Details (Clean View Only) -->
+      <div class="md:w-2/5 p-6 sm:p-8 flex flex-col justify-between overflow-y-auto curator-scroll bg-[#160e24]">
+        <div>
+          <div class="flex items-center gap-2 text-xs uppercase tracking-[0.22em] text-[#c084fc] font-semibold mb-2">
+            <span id="modal-wing-badge">The Atrium of Us</span>
+            <span>•</span>
+            <span id="modal-catalog-id">MEM-01</span>
+          </div>
+
+          <h2 id="modal-art-title" class="font-serif-display text-3xl sm:text-4xl font-semibold text-white leading-tight mb-1">
+            Memory Title
+          </h2>
+          <p id="modal-art-artist" class="text-sm sm:text-base text-[#e9d5ff] font-medium mb-5">
+            Dennis & Valen • 2026
+          </p>
+
+          <div class="grid grid-cols-2 gap-3 py-3.5 border-y border-purple-400/20 text-xs mb-5">
+            <div>
+              <span class="block text-purple-300/65 uppercase tracking-wider text-[10px]">Chapter</span>
+              <span id="modal-art-medium" class="text-white font-medium mt-0.5 block">Two Months Milestone</span>
+            </div>
+            <div>
+              <span class="block text-purple-300/65 uppercase tracking-wider text-[10px]">Date / Place</span>
+              <span id="modal-art-dimensions" class="text-white font-medium mt-0.5 block">Mandalay • Dec 2026</span>
+            </div>
+          </div>
+
+          <div class="mb-6">
+            <h3 class="text-xs uppercase tracking-[0.18em] text-purple-300/65 mb-2">Love Note & Story</h3>
+            <p id="modal-art-note" class="text-sm text-purple-100/90 leading-relaxed whitespace-pre-line">
+              Memory description goes here.
+            </p>
+          </div>
+        </div>
+
+        <!-- Modal Footer Navigation -->
+        <div class="pt-4 border-t border-purple-400/20 flex items-center justify-between gap-2">
+          <button id="modal-prev-btn" class="btn-museum px-3.5 py-2.5 rounded-xl border border-purple-400/25 text-xs font-medium text-purple-100 cursor-pointer">
+            ← Previous
+          </button>
+          <button id="modal-walk-btn" class="px-4 py-2.5 rounded-xl bg-[#a855f7] hover:bg-[#9333ea] text-white text-xs font-medium cursor-pointer shadow-sm">
+            Stand Here
+          </button>
+          <button id="modal-next-btn" class="btn-museum px-3.5 py-2.5 rounded-xl border border-purple-400/25 text-xs font-medium text-purple-100 cursor-pointer">
+            Next →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Love Letter Modal ("For Valen") -->
+  <div id="letter-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#090510]/85 backdrop-blur-md p-4">
+    <div class="hud-glass purple-ring max-w-lg w-full rounded-3xl p-7 sm:p-9 relative text-center bg-[#160e24]">
+      <button id="btn-close-letter" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-purple-900/50 hover:bg-[#c084fc] hover:text-stone-950 text-white flex items-center justify-center cursor-pointer transition">✕</button>
+      <div class="text-2xl text-[#c084fc] mb-2">♥</div>
+      <p class="uppercase tracking-[0.25em] text-[10px] text-[#c084fc] font-semibold mb-1">A Private Letter</p>
+      <h3 class="font-serif-display text-3xl sm:text-4xl font-semibold text-white mb-4">To My Favorite Person, Valen</h3>
+      <div class="text-left font-serif-display text-lg sm:text-xl text-purple-100 leading-relaxed space-y-4 bg-purple-950/45 p-6 rounded-2xl border border-purple-400/20">
+        <p>
+          Happy two months together, my love. Since October 1st, every ordinary day has turned into a memory I want to frame and keep forever.
+        </p>
+        <p>
+          I built this virtual museum so that no matter where we go, we always have a quiet place filled with our favorite moments, our laughs, and everything we are building together.
+        </p>
+        <p class="text-right text-[#e9d5ff] italic pt-2">
+          — Forever yours, Dennis
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help & Controls Modal -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-[#090510]/85 backdrop-blur-sm p-4">
+    <div class="hud-glass purple-ring max-w-md w-full rounded-3xl p-6 sm:p-7 relative bg-[#160e24]">
+      <button id="btn-close-help" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-purple-900/50 hover:bg-[#c084fc] hover:text-stone-950 text-white flex items-center justify-center cursor-pointer transition">✕</button>
+      <h3 class="font-serif-display text-2xl font-semibold text-white mb-1">How to Explore Our Gallery</h3>
+      <p class="text-xs text-purple-300/75 mb-4">A quick guide to walking through our museum.</p>
+      <ul class="space-y-2.5 text-xs sm:text-sm text-purple-100">
+        <li class="flex justify-between py-1.5 border-b border-purple-400/20">
+          <span class="text-purple-300/75">Walk Around</span>
+          <span class="font-medium text-white">W, A, S, D or Arrow Keys</span>
+        </li>
+        <li class="flex justify-between py-1.5 border-b border-purple-400/20">
+          <span class="text-purple-300/75">Look 360°</span>
+          <span class="font-medium text-white">Click & Drag Mouse or Swipe</span>
+        </li>
+        <li class="flex justify-between py-1.5 border-b border-purple-400/20">
+          <span class="text-purple-300/75">Glide to a Spot</span>
+          <span class="font-medium text-white">Click Floor or Use Prev / Next</span>
+        </li>
+        <li class="flex justify-between py-1.5">
+          <span class="text-purple-300/75">Read Love Notes</span>
+          <span class="font-medium text-[#c084fc]">Click Any Framed Memory</span>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * OUR GALLERY — THE MUSEUM OF DENNIS & VALEN
+     * Deep Royal Purple & Lavender Velvet 3D Romantic Museum.
+     *
+     * =========================================================================
+     * HOW TO ADD YOUR REAL PHOTOS (FOR DENNIS):
+     * =========================================================================
+     * In the `MEMORIES` array below, add your image path or URL to `imageUrl`:
+     * Example:
+     *   imageUrl: './photos/our-first-date.jpg',
+     *   (or a direct https:// image URL, or a base64 data:image/... string)
+     *
+     * If `imageUrl` is empty (''), the gallery automatically displays the
+     * custom-painted purple romantic artwork for that frame.
+     */
+
+    const MEMORIES = [
+      // --- THE ATRIUM OF US (Center Wing) ---
+      {
+        id: 'MEM-01',
+        title: 'Two Months of Us',
+        artist: 'Dennis & Valen',
+        year: 'Dec 1, 2026',
+        wing: 'The Atrium of Us',
+        medium: 'Milestone Celebration',
+        dimensions: 'December 1, 2026',
+        frameStyle: 'amethyst',
+        imageUrl: '', // <-- Paste your photo path or URL here (e.g. 'images/us-main.jpg')
+        style: 'milestone_center',
+        palette: ['#1a0f2e', '#c084fc', '#e9d5ff', '#6b21a8'],
+        note: 'Valen, two whole months since October 1st and somehow every single day with you feels both brand new and completely like home.',
+        pos: { x: 0, y: 2.35, z: -9.82 },
+        rotY: 0,
+        size: { w: 3.4, h: 2.3 }
+      },
+      {
+        id: 'MEM-02',
+        title: 'Our Favorite Snapshot',
+        artist: 'Dennis & Valen',
+        year: '2026',
+        wing: 'The Atrium of Us',
+        medium: 'Featured Memory',
+        dimensions: 'Mandalay, 2026',
+        frameStyle: 'amethyst',
+        imageUrl:'firstpic.jpg', // <-- Paste your photo path or URL here
+        style: 'sunset_glow',
+        palette: ['#1e1035', '#581c87', '#a855f7', '#e9d5ff'],
+        note: 'One of my favorite moments with you the kind of day I wish I could replay whenever I miss your laugh.',
+        pos: { x: -5.8, y: 2.3, z: -9.82 },
+        rotY: 0,
+        size: { w: 2.7, h: 2.0 }
+      },
+      {
+        id: 'MEM-03',
+        title: 'Under the Same Sky',
+        artist: 'Dennis & Valen',
+        year: '2026',
+        wing: 'The Atrium of Us',
+        medium: 'Evening Walk Memory',
+        dimensions: 'Mandalay Nights',
+        frameStyle: 'lavender',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'starlight_couple',
+        palette: ['#120a24', '#3b1d6e', '#9333ea', '#f3e8ff'],
+        note: 'No matter how busy classes, projects, or late nights get, talking with you is always my favorite part of the day.',
+        pos: { x: 5.8, y: 2.3, z: -9.82 },
+        rotY: 0,
+        size: { w: 2.7, h: 2.0 }
+      },
+      {
+        id: 'MEM-04',
+        title: 'Violet Hour Smile',
+        artist: 'Valen',
+        year: '2026',
+        wing: 'The Atrium of Us',
+        medium: 'Portrait Study',
+        dimensions: 'Forever Favorite',
+        frameStyle: 'amethyst',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'sunset_glow',
+        palette: ['#221138', '#6b21a8', '#c084fc', '#fae8ff'],
+        note: 'Dedicated to the smile that still gives me butterflies every single time I see you.',
+        pos: { x: -5.8, y: 2.3, z: 9.82 },
+        rotY: Math.PI,
+        size: { w: 2.6, h: 1.95 }
+      },
+      {
+        id: 'MEM-05',
+        title: 'Partners in Everything',
+        artist: 'Dennis & Valen',
+        year: '2026',
+        wing: 'The Atrium of Us',
+        medium: 'Co-Founders & Lovers',
+        dimensions: 'Mandalay, 2026',
+        frameStyle: 'lavender',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'constellation_hearts',
+        palette: ['#170d2b', '#4c1d95', '#c084fc', '#f5d0fe'],
+        note: 'Whether we are brainstorming crazy ideas together or just laughing between classes, you make the best teammate in life.',
+        pos: { x: 5.8, y: 2.3, z: 9.82 },
+        rotY: Math.PI,
+        size: { w: 2.6, h: 1.95 }
+      },
+
+      // --- WEST WING: THE HALL OF FIRSTS ---
+      {
+        id: 'MEM-06',
+        title: 'October 1st — Where It Began',
+        artist: 'Dennis & Valen',
+        year: 'Oct 1, 2026',
+        wing: 'The Hall of Firsts',
+        medium: 'Day One Archive',
+        dimensions: 'October 1, 2026',
+        frameStyle: 'amethyst',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'silhouette_couple',
+        palette: ['#160b29', '#4a1d7a', '#9333ea', '#e9d5ff'],
+        note: 'The exact day "you and me" officially became "us." Looking back, saying yes to this story was the easiest best decision of my life.',
+        pos: { x: -27.82, y: 2.35, z: 0 },
+        rotY: Math.PI / 2,
+        size: { w: 3.3, h: 2.25 }
+      },
+      {
+        id: 'MEM-07',
+        title: 'Across the Classroom',
+        artist: 'First Glances',
+        year: '2026',
+        wing: 'The Hall of Firsts',
+        medium: 'College Days',
+        dimensions: 'NVL Campus',
+        frameStyle: 'lavender',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'sunset_glow',
+        palette: ['#1f1036', '#5b21b6', '#a855f7', '#ede9fe'],
+        note: 'Before we ever called each other ours—all the small glances, shared notes, and excuses just to talk a little longer.',
+        pos: { x: -19.0, y: 2.3, z: -7.82 },
+        rotY: 0,
+        size: { w: 2.7, h: 1.95 }
+      },
+      {
+        id: 'MEM-08',
+        title: 'Our First Real Date',
+        artist: 'Dennis & Valen',
+        year: 'Oct 2026',
+        wing: 'The Hall of Firsts',
+        medium: 'Core Memory',
+        dimensions: 'Mandalay',
+        frameStyle: 'amethyst',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'rose_petals',
+        palette: ['#1b0d2e', '#6b21a8', '#c084fc', '#f3e8ff'],
+        note: 'Every second of our first hangout together—nervous smiles, easy conversation, and realizing I never wanted the day to end.',
+        pos: { x: -19.0, y: 2.3, z: 7.82 },
+        rotY: Math.PI,
+        size: { w: 2.7, h: 1.95 }
+      },
+      {
+        id: 'MEM-09',
+        title: 'Late Night Conversations',
+        artist: 'Two Voices',
+        year: '2026',
+        wing: 'The Hall of Firsts',
+        medium: 'Midnight Texts & Calls',
+        dimensions: '2:00 AM',
+        frameStyle: 'lavender',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'starlight_couple',
+        palette: ['#100921', '#31165e', '#7e22ce', '#ddd6fe'],
+        note: 'For all the nights we stayed up talking about everything and nothing, never wanting to be the first one to say goodnight.',
+        pos: { x: -27.82, y: 2.3, z: -4.8 },
+        rotY: Math.PI / 2,
+        size: { w: 2.4, h: 1.8 }
+      },
+
+      // --- EAST WING: THE WING OF FOREVER ---
+      {
+        id: 'MEM-10',
+        title: 'Every Chapter Still Ahead',
+        artist: 'Dennis & Valen',
+        year: '2026 & Beyond',
+        wing: 'The Wing of Forever',
+        medium: 'Future Horizon',
+        dimensions: 'Infinite',
+        frameStyle: 'amethyst',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'constellation_hearts',
+        palette: ['#180c2b', '#4c1d95', '#a855f7', '#f3e8ff'],
+        note: 'Two months is only the prologue. Here is to all the trips we have not taken yet, the late-night food runs, and growing side by side.',
+        pos: { x: 27.82, y: 2.35, z: 0 },
+        rotY: -Math.PI / 2,
+        size: { w: 3.3, h: 2.25 }
+      },
+      {
+        id: 'MEM-11',
+        title: 'The Little Things I Love',
+        artist: 'Written by Dennis',
+        year: '2026',
+        wing: 'The Wing of Forever',
+        medium: 'Love Notes',
+        dimensions: 'Always',
+        frameStyle: 'lavender',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'rose_petals',
+        palette: ['#1e0f33', '#6b21a8', '#d8b4fe', '#faf5ff'],
+        note: 'The way you laugh, the way you care so deeply, and how effortlessly you make everything brighter just by being there.',
+        pos: { x: 19.0, y: 2.3, z: -7.82 },
+        rotY: 0,
+        size: { w: 2.7, h: 1.95 }
+      },
+      {
+        id: 'MEM-12',
+        title: 'Our Next Adventure',
+        artist: 'Dennis & Valen',
+        year: '2026',
+        wing: 'The Wing of Forever',
+        medium: 'Twilight Memories',
+        dimensions: 'Together',
+        frameStyle: 'amethyst',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'sunset_glow',
+        palette: ['#1a0e2e', '#581c87', '#c084fc', '#ede9fe'],
+        note: 'Every new place feels like an adventure as long as I get to walk through it holding your hand.',
+        pos: { x: 19.0, y: 2.3, z: 7.82 },
+        rotY: Math.PI,
+        size: { w: 2.7, h: 1.95 }
+      },
+      {
+        id: 'MEM-13',
+        title: 'My Safe Place',
+        artist: 'Always Yours',
+        year: '2026',
+        wing: 'The Wing of Forever',
+        medium: 'Heart & Soul',
+        dimensions: 'Dennis ♥ Valen',
+        frameStyle: 'lavender',
+        imageUrl: '', // <-- Paste your photo path or URL here
+        style: 'silhouette_couple',
+        palette: ['#170b29', '#4c1d95', '#9333ea', '#f3e8ff'],
+        note: 'Thank you for being my peace, my inspiration, and my favorite person in this entire world.',
+        pos: { x: 27.82, y: 2.3, z: 4.8 },
+        rotY: -Math.PI / 2,
+        size: { w: 2.4, h: 1.8 }
+      }
+    ];
+
+    // =========================================================================
+    // 2. PURPLE TWILIGHT ARTWORK & FALLBACK CANVAS GENERATOR
+    // =========================================================================
+    function seededRandom(seed) {
+      let s = seed % 2147483647;
+      if (s <= 0) s += 2147483646;
+      return function () {
+        s = (s * 16807) % 2147483647;
+        return (s - 1) / 2147483646;
+      };
+    }
+
+    function drawHeartPath(ctx, x, y, size) {
+      ctx.beginPath();
+      const topCurveHeight = size * 0.3;
+      ctx.moveTo(x, y + topCurveHeight);
+      ctx.bezierCurveTo(x, y, x - size / 2, y, x - size / 2, y + topCurveHeight);
+      ctx.bezierCurveTo(x - size / 2, y + (size + topCurveHeight) / 2, x, y + (size + topCurveHeight) / 1.35, x, y + size);
+      ctx.bezierCurveTo(x, y + (size + topCurveHeight) / 1.35, x + size / 2, y + (size + topCurveHeight) / 2, x + size / 2, y + topCurveHeight);
+      ctx.bezierCurveTo(x + size / 2, y, x, y, x, y + topCurveHeight);
+      ctx.closePath();
+    }
+
+    function generateArtworkCanvas(art, index) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 768;
+      const ctx = canvas.getContext('2d');
+      const rand = seededRandom((index + 1) * 7919);
+      const pal = art.palette;
+
+      ctx.fillStyle = pal[0];
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (art.style === 'milestone_center') {
+        const grad = ctx.createRadialGradient(512, 360, 40, 512, 384, 620);
+        grad.addColorStop(0, '#3b1c63');
+        grad.addColorStop(0.55, '#1e0e36');
+        grad.addColorStop(1, '#10071f');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 32; i++) {
+          ctx.save();
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(192, 132, 252, 0.16)' : 'rgba(233, 213, 255, 0.12)';
+          drawHeartPath(ctx, rand() * 1024, rand() * 768, 18 + rand() * 42);
+          ctx.fill();
+          ctx.restore();
+        }
+
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.55)';
+        ctx.lineWidth = 3.5;
+        ctx.strokeRect(46, 46, canvas.width - 92, canvas.height - 92);
+        ctx.strokeStyle = 'rgba(233, 213, 255, 0.25)';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(64, 64, canvas.width - 128, canvas.height - 128);
+
+        ctx.fillStyle = '#c084fc';
+        drawHeartPath(ctx, 512, 210, 54);
+        ctx.fill();
+
+        ctx.fillStyle = '#e9d5ff';
+        ctx.font = '600 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('DENNIS  ♥  VALEN', 512, 325);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'italic 58px Georgia, serif';
+        ctx.fillText('Two Months of Loving You', 512, 405);
+
+        ctx.fillStyle = '#c084fc';
+        ctx.font = '500 24px Inter, sans-serif';
+        ctx.fillText('October 1, 2026  —  December 1, 2026', 512, 465);
+
+        ctx.fillStyle = 'rgba(243, 232, 255, 0.6)';
+        ctx.font = '400 18px Inter, sans-serif';
+        ctx.fillText('Our private gallery of memories', 512, 545);
+
+      } else if (art.style === 'silhouette_couple') {
+        const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        sky.addColorStop(0, pal[0]);
+        sky.addColorStop(0.45, pal[1]);
+        sky.addColorStop(0.8, pal[2]);
+        sky.addColorStop(1, pal[3]);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const glow = ctx.createRadialGradient(512, 390, 20, 512, 390, 250);
+        glow.addColorStop(0, '#faf5ff');
+        glow.addColorStop(0.5, 'rgba(216, 180, 254, 0.55)');
+        glow.addColorStop(1, 'rgba(216, 180, 254, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(512, 390, 250, 0, Math.PI * 2);
+        ctx.fill();
+
+        for (let s = 0; s < 140; s++) {
+          ctx.fillStyle = '#ffffff';
+          ctx.globalAlpha = 0.3 + rand() * 0.7;
+          ctx.beginPath();
+          ctx.arc(rand() * 1024, rand() * 380, 1 + rand() * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = '#0d061a';
+        ctx.beginPath();
+        ctx.moveTo(0, 580);
+        ctx.quadraticCurveTo(512, 520, 1024, 580);
+        ctx.lineTo(1024, 768);
+        ctx.lineTo(0, 768);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(475, 435, 30, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(410, 565);
+        ctx.quadraticCurveTo(425, 475, 475, 475);
+        ctx.quadraticCurveTo(515, 475, 525, 565);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(542, 448, 28, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(495, 565);
+        ctx.quadraticCurveTo(505, 485, 545, 485);
+        ctx.quadraticCurveTo(595, 485, 610, 565);
+        ctx.fill();
+
+        ctx.fillStyle = '#d8b4fe';
+        drawHeartPath(ctx, 510, 365, 24);
+        ctx.fill();
+
+      } else if (art.style === 'starlight_couple') {
+        const neb = ctx.createRadialGradient(512, 350, 30, 512, 384, 640);
+        neb.addColorStop(0, pal[2]);
+        neb.addColorStop(0.5, pal[1]);
+        neb.addColorStop(1, pal[0]);
+        ctx.fillStyle = neb;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 340; i++) {
+          ctx.fillStyle = i % 4 === 0 ? '#e9d5ff' : '#ffffff';
+          ctx.globalAlpha = 0.25 + rand() * 0.75;
+          ctx.beginPath();
+          ctx.arc(rand() * 1024, rand() * 768, 0.8 + rand() * 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = '#f3e8ff';
+        ctx.beginPath();
+        ctx.arc(512, 340, 118, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = pal[1];
+        ctx.beginPath();
+        ctx.arc(552, 315, 106, 0, Math.PI * 2);
+        ctx.fill();
+
+      } else if (art.style === 'sunset_glow') {
+        const sky = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        sky.addColorStop(0, pal[0]);
+        sky.addColorStop(0.45, pal[1]);
+        sky.addColorStop(0.8, pal[2]);
+        sky.addColorStop(1, pal[3]);
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 1100; i++) {
+          const x = rand() * canvas.width;
+          const y = rand() * canvas.height;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate((rand() - 0.5) * 0.4);
+          ctx.fillStyle = pal[Math.floor(rand() * pal.length)];
+          ctx.globalAlpha = 0.25 + rand() * 0.4;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 18 + rand() * 32, 6 + rand() * 10, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+
+      } else if (art.style === 'constellation_hearts') {
+        ctx.fillStyle = pal[0];
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const pts = [
+          [512, 260], [430, 190], [330, 230], [320, 340],
+          [400, 450], [512, 560], [624, 450], [704, 340],
+          [694, 230], [594, 190]
+        ];
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.65)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p[0], p[1]);
+          else ctx.lineTo(p[0], p[1]);
+        });
+        ctx.closePath();
+        ctx.stroke();
+
+        pts.forEach((p) => {
+          const g = ctx.createRadialGradient(p[0], p[1], 2, p[0], p[1], 26);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.45, '#c084fc');
+          g.addColorStop(1, 'rgba(192,132,252,0)');
+          ctx.fillStyle = g;
+          ctx.beginPath();
+          ctx.arc(p[0], p[1], 26, 0, Math.PI * 2);
+          ctx.fill();
+        });
+
+      } else if (art.style === 'rose_petals') {
+        const bg = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+        bg.addColorStop(0, pal[0]);
+        bg.addColorStop(1, pal[1]);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        for (let i = 0; i < 95; i++) {
+          ctx.save();
+          ctx.translate(rand() * 1024, rand() * 768);
+          ctx.rotate(rand() * Math.PI * 2);
+          ctx.fillStyle = pal[2 + (i % 2)];
+          ctx.globalAlpha = 0.25 + rand() * 0.55;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 14 + rand() * 22, 8 + rand() * 14, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      // Subtle canvas grain
+      ctx.fillStyle = 'rgba(255,255,255,0.02)';
+      for (let y = 0; y < canvas.height; y += 4) {
+        ctx.fillRect(0, y, canvas.width, 1);
+      }
+
+      return canvas;
+    }
+
+    // Deep Amethyst / Obsidian Marble Floor Texture
+    function createMarbleTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#150e24';
+      ctx.fillRect(0, 0, 512, 512);
+
+      const rand = seededRandom(404);
+      for (let v = 0; v < 28; v++) {
+        ctx.strokeStyle = v % 2 === 0 ? 'rgba(192,132,252,0.07)' : 'rgba(233,213,255,0.045)';
+        ctx.lineWidth = 1 + rand() * 3;
+        ctx.beginPath();
+        let x = rand() * 512;
+        let y = 0;
+        ctx.moveTo(x, y);
+        while (y < 512) {
+          y += 32;
+          x += (rand() - 0.5) * 48;
+          ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = 'rgba(10,5,20,0.55)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(0, 0, 512, 512);
+      ctx.beginPath();
+      ctx.moveTo(256, 0);
+      ctx.lineTo(256, 512);
+      ctx.moveTo(0, 256);
+      ctx.lineTo(512, 256);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(14, 10);
+      return tex;
+    }
+
+    // Royal Plum Velvet Wall Texture
+    function createWallTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#24173b';
+      ctx.fillRect(0, 0, 256, 256);
+      const rand = seededRandom(888);
+      for (let i = 0; i < 2400; i++) {
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(192,132,252,0.02)' : 'rgba(0,0,0,0.03)';
+        ctx.fillRect(rand() * 256, rand() * 256, 2, 2);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 2);
+      return tex;
+    }
+
+    // =========================================================================
+    // 3. THREE.JS SCENE, PURPLE VELVET ARCHITECTURE & FLOATING STARLIGHT MOTES
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#110b1c');
+    scene.fog = new THREE.FogExp2('#110b1c', 0.015);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 100);
+    const player = {
+      pos: new THREE.Vector3(0, 1.72, 4.5),
+      yaw: 0,
+      pitch: 0,
+      targetPos: null,
+      targetYaw: null,
+      targetPitch: null,
+      radius: 0.65,
+      speed: 5.2
+    };
+    camera.position.copy(player.pos);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.22;
+    container.appendChild(renderer.domElement);
+
+    // --- WARM LAVENDER & VIOLET GALLERY LIGHTING ---
+    const ambientLight = new THREE.HemisphereLight('#f3e8ff', '#22133b', 0.78);
+    scene.add(ambientLight);
+
+    const skylight = new THREE.DirectionalLight('#f5d0fe', 0.58);
+    skylight.position.set(4, 14, 6);
+    scene.add(skylight);
+
+    const atriumLight = new THREE.PointLight('#d8b4fe', 0.85, 25);
+    atriumLight.position.set(0, 5.2, 0);
+    scene.add(atriumLight);
+
+    const westWingLight = new THREE.PointLight('#e9d5ff', 0.72, 23);
+    westWingLight.position.set(-19, 4.8, 0);
+    scene.add(westWingLight);
+
+    const eastWingLight = new THREE.PointLight('#c084fc', 0.72, 23);
+    eastWingLight.position.set(19, 4.8, 0);
+    scene.add(eastWingLight);
+
+    // --- MATERIALS ---
+    const floorMat = new THREE.MeshStandardMaterial({
+      map: createMarbleTexture(),
+      roughness: 0.22,
+      metalness: 0.16
+    });
+
+    const wallMat = new THREE.MeshStandardMaterial({
+      map: createWallTexture(),
+      roughness: 0.82,
+      metalness: 0.06
+    });
+
+    const trimMat = new THREE.MeshStandardMaterial({
+      color: '#150c26',
+      roughness: 0.4,
+      metalness: 0.3
+    });
+
+    const amethystFrameMat = new THREE.MeshStandardMaterial({
+      color: '#c084fc',
+      roughness: 0.26,
+      metalness: 0.78
+    });
+
+    const lavenderFrameMat = new THREE.MeshStandardMaterial({
+      color: '#e9d5ff',
+      roughness: 0.28,
+      metalness: 0.72
+    });
+
+    const ceilingMat = new THREE.MeshStandardMaterial({
+      color: '#160d26',
+      roughness: 0.88
+    });
+
+    const skylightGlassMat = new THREE.MeshBasicMaterial({
+      color: '#e9d5ff'
+    });
+
+    // --- FLOATING LAVENDER STARLIGHT EMBERS ---
+    const particleCount = 135;
+    const particleGeo = new THREE.BufferGeometry();
+    const particlePositions = new Float32Array(particleCount * 3);
+    const particleSpeeds = [];
+    for (let i = 0; i < particleCount; i++) {
+      particlePositions[i * 3] = (Math.random() - 0.5) * 52;
+      particlePositions[i * 3 + 1] = 0.4 + Math.random() * 4.6;
+      particlePositions[i * 3 + 2] = (Math.random() - 0.5) * 18;
+      particleSpeeds.push(0.14 + Math.random() * 0.24);
+    }
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+    const particleMat = new THREE.PointsMaterial({
+      color: '#d8b4fe',
+      size: 0.075,
+      transparent: true,
+      opacity: 0.68
+    });
+    const floatingParticles = new THREE.Points(particleGeo, particleMat);
+    scene.add(floatingParticles);
+
+    // --- FLOOR & CEILING ---
+    const floorMeshes = [];
+    function addFloor(w, d, x, z) {
+      const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat);
+      mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x, 0, z);
+      mesh.receiveShadow = true;
+      scene.add(mesh);
+      floorMeshes.push(mesh);
+    }
+
+    addFloor(20, 20, 0, 0);
+    addFloor(18, 16, -19, 0);
+    addFloor(18, 16, 19, 0);
+
+    const WALL_H = 5.6;
+    function addCeilingWithSkylight(w, d, x, z) {
+      const ceil = new THREE.Mesh(new THREE.PlaneGeometry(w, d), ceilingMat);
+      ceil.rotation.x = Math.PI / 2;
+      ceil.position.set(x, WALL_H, z);
+      scene.add(ceil);
+
+      const skyW = w * 0.45;
+      const skyD = d * 0.45;
+      const sky = new THREE.Mesh(new THREE.PlaneGeometry(skyW, skyD), skylightGlassMat);
+      sky.rotation.x = Math.PI / 2;
+      sky.position.set(x, WALL_H - 0.03, z);
+      scene.add(sky);
+
+      const beamThick = 0.22;
+      const b1 = new THREE.Mesh(new THREE.BoxGeometry(skyW + 0.4, 0.22, beamThick), trimMat);
+      b1.position.set(x, WALL_H - 0.05, z - skyD / 2);
+      const b2 = b1.clone();
+      b2.position.set(x, WALL_H - 0.05, z + skyD / 2);
+      const b3 = new THREE.Mesh(new THREE.BoxGeometry(beamThick, 0.22, skyD + 0.4), trimMat);
+      b3.position.set(x - skyW / 2, WALL_H - 0.05, z);
+      const b4 = b3.clone();
+      b4.position.set(x + skyW / 2, WALL_H - 0.05, z);
+      scene.add(b1, b2, b3, b4);
+    }
+
+    addCeilingWithSkylight(20, 20, 0, 0);
+    addCeilingWithSkylight(18, 16, -19, 0);
+    addCeilingWithSkylight(18, 16, 19, 0);
+
+    // --- WALLS & COLLIDERS ---
+    const colliders = [];
+    function createWall(w, h, d, x, z, addBaseboard = true) {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wallMat);
+      wall.position.set(x, h / 2, z);
+      wall.receiveShadow = true;
+      wall.castShadow = true;
+      scene.add(wall);
+
+      if (addBaseboard) {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.06, 0.22, d + 0.06), trimMat);
+        base.position.set(x, 0.11, z);
+        scene.add(base);
+
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.18, d + 0.08), trimMat);
+        crown.position.set(x, h - 0.09, z);
+        scene.add(crown);
+      }
+
+      colliders.push({
+        minX: x - w / 2,
+        maxX: x + w / 2,
+        minZ: z - d / 2,
+        maxZ: z + d / 2
+      });
+    }
+
+    createWall(20.4, WALL_H, 0.35, 0, -10);
+    createWall(20.4, WALL_H, 0.35, 0, 10);
+
+    createWall(0.4, WALL_H, 6.8, -10, -6.6);
+    createWall(0.4, WALL_H, 6.8, -10, 6.6);
+    const westHeader = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 6.4), wallMat);
+    westHeader.position.set(-10, WALL_H - 0.65, 0);
+    scene.add(westHeader);
+
+    createWall(0.4, WALL_H, 6.8, 10, -6.6);
+    createWall(0.4, WALL_H, 6.8, 10, 6.6);
+    const eastHeader = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.3, 6.4), wallMat);
+    eastHeader.position.set(10, WALL_H - 0.65, 0);
+    scene.add(eastHeader);
+
+    createWall(18.4, WALL_H, 0.35, -19, -8);
+    createWall(18.4, WALL_H, 0.35, -19, 8);
+    createWall(0.35, WALL_H, 16.4, -28, 0);
+
+    createWall(18.4, WALL_H, 0.35, 19, -8);
+    createWall(18.4, WALL_H, 0.35, 19, 8);
+    createWall(0.35, WALL_H, 16.4, 28, 0);
+
+    // --- ROYAL PURPLE VELVET GALLERY BENCHES ---
+    function createGalleryBench(x, z, rotY = 0) {
+      const benchGroup = new THREE.Group();
+      benchGroup.position.set(x, 0, z);
+      benchGroup.rotation.y = rotY;
+
+      const seatMat = new THREE.MeshStandardMaterial({
+        color: '#3b1c63',
+        roughness: 0.55,
+        metalness: 0.08
+      });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.14, 0.85), seatMat);
+      seat.position.y = 0.48;
+      seat.castShadow = true;
+      seat.receiveShadow = true;
+      benchGroup.add(seat);
+
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(2.48, 0.08, 0.75), new THREE.MeshStandardMaterial({
+        color: '#291247',
+        roughness: 0.7
+      }));
+      cushion.position.y = 0.56;
+      benchGroup.add(cushion);
+
+      const legGeo = new THREE.BoxGeometry(0.1, 0.46, 0.72);
+      const leg1 = new THREE.Mesh(legGeo, amethystFrameMat);
+      leg1.position.set(-1.05, 0.23, 0);
+      const leg2 = leg1.clone();
+      leg2.position.set(1.05, 0.23, 0);
+      benchGroup.add(leg1, leg2);
+
+      scene.add(benchGroup);
+
+      const cos = Math.abs(Math.cos(rotY));
+      const sin = Math.abs(Math.sin(rotY));
+      const halfX = (2.6 * cos + 0.85 * sin) / 2;
+      const halfZ = (2.6 * sin + 0.85 * cos) / 2;
+      colliders.push({
+        minX: x - halfX,
+        maxX: x + halfX,
+        minZ: z - halfZ,
+        maxZ: z + halfZ
+      });
+    }
+
+    createGalleryBench(0, 0, 0);
+    createGalleryBench(-19, 0, Math.PI / 2);
+    createGalleryBench(19, 0, Math.PI / 2);
+
+    // =========================================================================
+    // 4. FRAMED MEMORIES, SPOTLIGHTS & CLEAN WALL PLACARDS
+    // =========================================================================
+    const interactivePaintings = [];
+    const artworkRegistry = [];
+
+    function renderWallPlacardTexture(art) {
+      const placardCanvas = document.createElement('canvas');
+      placardCanvas.width = 256;
+      placardCanvas.height = 160;
+      const pCtx = placardCanvas.getContext('2d');
+      pCtx.fillStyle = '#180e29';
+      pCtx.fillRect(0, 0, 256, 160);
+      pCtx.strokeStyle = '#c084fc';
+      pCtx.lineWidth = 3.5;
+      pCtx.strokeRect(4, 4, 248, 152);
+      pCtx.fillStyle = '#faf5ff';
+      pCtx.font = 'bold 20px Georgia, serif';
+      pCtx.fillText(art.title.slice(0, 21), 18, 46);
+      pCtx.fillStyle = '#c084fc';
+      pCtx.font = '600 15px Inter, sans-serif';
+      pCtx.fillText(`${art.artist} • ${art.year}`, 18, 78);
+      pCtx.fillStyle = '#d8b4fe';
+      pCtx.font = '14px Inter, sans-serif';
+      pCtx.fillText(art.medium.slice(0, 28), 18, 108);
+      pCtx.fillText('Click to read love note ♥', 18, 134);
+      return new THREE.CanvasTexture(placardCanvas);
+    }
+
+    // Helper to load a developer-supplied image onto a 3D frame cleanly
+    function applyDeveloperImageToFrame(slotIndex, imageSrc) {
+      const slot = artworkRegistry[slotIndex];
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = function () {
+        const photoCanvas = document.createElement('canvas');
+        photoCanvas.width = 1024;
+        photoCanvas.height = 768;
+        const ctx = photoCanvas.getContext('2d');
+
+        // Deep purple velvet mat background
+        ctx.fillStyle = '#140b24';
+        ctx.fillRect(0, 0, 1024, 768);
+
+        const pad = 24;
+        const availW = 1024 - pad * 2;
+        const availH = 768 - pad * 2;
+        const scale = Math.min(availW / img.width, availH / img.height);
+        const drawW = img.width * scale;
+        const drawH = img.height * scale;
+        const drawX = (1024 - drawW) / 2;
+        const drawY = (768 - drawH) / 2;
+
+        ctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+        // Subtle lavender border around photo
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.45)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(drawX, drawY, drawW, drawH);
+
+        const newTex = new THREE.CanvasTexture(photoCanvas);
+        newTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        slot.canvasMesh.material.map = newTex;
+        slot.canvasMesh.material.needsUpdate = true;
+
+        try {
+          slot.dataURL = photoCanvas.toDataURL('image/jpeg', 0.92);
+        } catch (e) {
+          slot.dataURL = imageSrc;
+        }
+        if (isModalOpen && activeGuidedIndex === slotIndex) {
+          document.getElementById('modal-art-image').src = slot.dataURL;
+        }
+      };
+      img.src = imageSrc;
+    }
+
+    MEMORIES.forEach((art, idx) => {
+      const group = new THREE.Group();
+      group.position.set(art.pos.x, art.pos.y, art.pos.z);
+      group.rotation.y = art.rotY;
+
+      // Render fallback artwork immediately so the gallery loads instantaneously
+      const artCanvas = generateArtworkCanvas(art, idx);
+      const texture = new THREE.CanvasTexture(artCanvas);
+      texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      const initialDataURL = artCanvas.toDataURL('image/png');
+
+      const canvasMat = new THREE.MeshStandardMaterial({
+        map: texture,
+        roughness: 0.42,
+        metalness: 0.05
+      });
+      const canvasMesh = new THREE.Mesh(new THREE.PlaneGeometry(art.size.w, art.size.h), canvasMat);
+      canvasMesh.position.z = 0.04;
+      canvasMesh.userData = { artIndex: idx };
+      group.add(canvasMesh);
+      interactivePaintings.push(canvasMesh);
+
+      // Frame construction
+      const fMat = art.frameStyle === 'amethyst' ? amethystFrameMat : lavenderFrameMat;
+      const fThick = 0.13;
+      const fDepth = 0.11;
+
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(art.size.w + fThick * 2, fThick, fDepth), fMat);
+      topBar.position.set(0, art.size.h / 2 + fThick / 2, 0.03);
+      const botBar = topBar.clone();
+      botBar.position.set(0, -art.size.h / 2 - fThick / 2, 0.03);
+
+      const leftBar = new THREE.Mesh(new THREE.BoxGeometry(fThick, art.size.h, fDepth), fMat);
+      leftBar.position.set(-art.size.w / 2 - fThick / 2, 0, 0.03);
+      const rightBar = leftBar.clone();
+      rightBar.position.set(art.size.w / 2 + fThick / 2, 0, 0.03);
+
+      group.add(topBar, botBar, leftBar, rightBar);
+
+      // Wall Museum Placard
+      const placardTex = renderWallPlacardTexture(art);
+      const placardMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.48, 0.30),
+        new THREE.MeshBasicMaterial({ map: placardTex })
+      );
+      placardMesh.position.set(art.size.w / 2 + 0.46, -0.35, 0.02);
+      placardMesh.userData = { artIndex: idx };
+      group.add(placardMesh);
+      interactivePaintings.push(placardMesh);
+
+      // Overhead track spotlight fixture
+      const fixtureArm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.55), trimMat);
+      fixtureArm.position.set(0, art.size.h / 2 + 1.05, 0.45);
+      fixtureArm.rotation.x = Math.PI / 4;
+      group.add(fixtureArm);
+
+      const spotHead = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.1, 0.22, 16), trimMat);
+      spotHead.position.set(0, art.size.h / 2 + 0.85, 0.65);
+      spotHead.rotation.x = -Math.PI / 5;
+      group.add(spotHead);
+
+      scene.add(group);
+
+      const normal = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), art.rotY);
+      const viewPos = new THREE.Vector3(art.pos.x, 1.72, art.pos.z).addScaledVector(normal, 3.35);
+      const viewYaw = Math.atan2(normal.x, normal.z);
+
+      artworkRegistry.push({
+        ...art,
+        index: idx,
+        canvasMesh,
+        placardMesh,
+        texture,
+        dataURL: initialDataURL,
+        viewPos,
+        viewYaw,
+        normal
+      });
+
+      // If you provided a custom `imageUrl` in MEMORIES, load it straight onto the wall!
+      if (art.imageUrl && art.imageUrl.trim() !== '') {
+        applyDeveloperImageToFrame(idx, art.imageUrl.trim());
+      }
+    });
+
+    // Soft Lavender SpotLights on key featured memories
+    [0, 1, 2, 5, 9].forEach((featuredIdx) => {
+      const item = artworkRegistry[featuredIdx];
+      const spot = new THREE.SpotLight('#f3e8ff', 0.9, 9, Math.PI / 4.5, 0.55, 1.2);
+      spot.position.copy(item.viewPos).setY(4.4);
+      spot.target.position.set(item.pos.x, item.pos.y, item.pos.z);
+      scene.add(spot);
+      scene.add(spot.target);
+    });
+
+    // Walking destination ring indicator
+    const destRing = new THREE.Mesh(
+      new THREE.RingGeometry(0.32, 0.44, 32),
+      new THREE.MeshBasicMaterial({ color: '#c084fc', side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+    );
+    destRing.rotation.x = -Math.PI / 2;
+    destRing.position.y = 0.02;
+    destRing.visible = false;
+    scene.add(destRing);
+
+    // =========================================================================
+    // 5. CONTROLS: KEYBOARD, POINTER LOCK, DRAG LOOK, TOUCH & CLICK-TO-WALK
+    // =========================================================================
+    const keys = { w: false, a: false, s: false, d: false, up: false, down: false, left: false, right: false };
+    let isPointerLocked = false;
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let pointerDownPos = { x: 0, y: 0 };
+    let activeGuidedIndex = 0;
+    let hoveredArtIndex = null;
+    let isModalOpen = false;
+
+    window.addEventListener('keydown', (e) => {
+      if (isModalOpen) {
+        if (e.key === 'Escape') closeCuratorModal();
+        if (e.key === 'ArrowRight') openCuratorModal((activeGuidedIndex + 1) % artworkRegistry.length);
+        if (e.key === 'ArrowLeft') openCuratorModal((activeGuidedIndex - 1 + artworkRegistry.length) % artworkRegistry.length);
+        return;
+      }
+
+      const k = e.key.toLowerCase();
+      if (k === 'w') keys.w = true;
+      if (k === 'a') keys.a = true;
+      if (k === 's') keys.s = true;
+      if (k === 'd') keys.d = true;
+      if (e.key === 'ArrowUp') keys.up = true;
+      if (e.key === 'ArrowDown') keys.down = true;
+      if (e.key === 'ArrowLeft') keys.left = true;
+      if (e.key === 'ArrowRight') keys.right = true;
+
+      if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
+        player.targetPos = null;
+        player.targetYaw = null;
+        destRing.visible = false;
+      }
+
+      if (k === 'e') {
+        const targetIdx = hoveredArtIndex !== null ? hoveredArtIndex : activeGuidedIndex;
+        openCuratorModal(targetIdx);
+      }
+      if (e.key === ']') goToArtwork((activeGuidedIndex + 1) % artworkRegistry.length);
+      if (e.key === '[') goToArtwork((activeGuidedIndex - 1 + artworkRegistry.length) % artworkRegistry.length);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === 'w') keys.w = false;
+      if (k === 'a') keys.a = false;
+      if (k === 's') keys.s = false;
+      if (k === 'd') keys.d = false;
+      if (e.key === 'ArrowUp') keys.up = false;
+      if (e.key === 'ArrowDown') keys.down = false;
+      if (e.key === 'ArrowLeft') keys.left = false;
+      if (e.key === 'ArrowRight') keys.right = false;
+    });
+
+    document.querySelectorAll('.touch-move-btn').forEach((btn) => {
+      const dir = btn.dataset.move;
+      const setDir = (state) => {
+        if (dir === 'forward') keys.w = state;
+        if (dir === 'backward') keys.s = state;
+        if (dir === 'left') keys.a = state;
+        if (dir === 'right') keys.d = state;
+        if (state) {
+          player.targetPos = null;
+          destRing.visible = false;
+        }
+      };
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); setDir(true); }, { passive: false });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); setDir(false); });
+      btn.addEventListener('mousedown', () => setDir(true));
+      btn.addEventListener('mouseup', () => setDir(false));
+      btn.addEventListener('mouseleave', () => setDir(false));
+    });
+
+    const btnPointerLock = document.getElementById('btn-pointer-lock');
+    const pointerLockLabel = document.getElementById('pointer-lock-label');
+    btnPointerLock.addEventListener('click', () => {
+      if (!isPointerLocked) renderer.domElement.requestPointerLock?.();
+      else document.exitPointerLock?.();
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+      isPointerLocked = document.pointerLockElement === renderer.domElement;
+      pointerLockLabel.textContent = isPointerLocked ? 'Exit Look (Esc)' : 'Free Look';
+    });
+
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    function updateLookAngles(dx, dy) {
+      const sensitivity = isPointerLocked ? 0.0021 : 0.0034;
+      player.yaw -= dx * sensitivity;
+      player.pitch -= dy * sensitivity;
+      player.pitch = Math.max(-Math.PI / 3.2, Math.min(Math.PI / 3.2, player.pitch));
+      player.targetYaw = null;
+      player.targetPitch = null;
+    }
+
+    renderer.domElement.addEventListener('mousedown', (e) => {
+      if (isModalOpen) return;
+      isDragging = true;
+      dragStart = { x: e.clientX, y: e.clientY };
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (isModalOpen) return;
+      if (isPointerLocked) {
+        updateLookAngles(e.movementX, e.movementY);
+      } else if (isDragging) {
+        const dx = e.clientX - dragStart.x;
+        const dy = e.clientY - dragStart.y;
+        dragStart = { x: e.clientX, y: e.clientY };
+        updateLookAngles(dx, dy);
+      }
+    });
+
+    window.addEventListener('mouseup', (e) => {
+      if (!isDragging) return;
+      isDragging = false;
+      const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      if (moveDist < 6 && !isPointerLocked && !isModalOpen) {
+        handleCanvasClick(e.clientX, e.clientY);
+      }
+    });
+
+    let lastTouch = null;
+    let touchStartPos = null;
+    renderer.domElement.addEventListener('touchstart', (e) => {
+      if (isModalOpen || e.touches.length !== 1) return;
+      lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      touchStartPos = { ...lastTouch };
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchmove', (e) => {
+      if (isModalOpen || !lastTouch || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - lastTouch.x;
+      const dy = e.touches[0].clientY - lastTouch.y;
+      lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      updateLookAngles(dx * 1.25, dy * 1.25);
+    }, { passive: true });
+
+    renderer.domElement.addEventListener('touchend', () => {
+      if (!touchStartPos || !lastTouch) return;
+      const dist = Math.hypot(lastTouch.x - touchStartPos.x, lastTouch.y - touchStartPos.y);
+      if (dist < 10 && !isModalOpen) {
+        handleCanvasClick(lastTouch.x, lastTouch.y);
+      }
+      lastTouch = null;
+      touchStartPos = null;
+    });
+
+    function handleCanvasClick(clientX, clientY) {
+      pointerNDC.x = (clientX / window.innerWidth) * 2 - 1;
+      pointerNDC.y = -(clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      const artHits = raycaster.intersectObjects(interactivePaintings, false);
+      if (artHits.length > 0) {
+        const idx = artHits[0].object.userData.artIndex;
+        const art = artworkRegistry[idx];
+        const distToArt = player.pos.distanceTo(art.viewPos);
+
+        if (distToArt < 2.4) {
+          openCuratorModal(idx);
+        } else {
+          goToArtwork(idx);
+          showToast(`Walking to "${art.title}" — click again to read`);
+        }
+        return;
+      }
+
+      const floorHits = raycaster.intersectObjects(floorMeshes, false);
+      if (floorHits.length > 0) {
+        const pt = floorHits[0].point;
+        const clamped = resolveCollisions(new THREE.Vector3(pt.x, 1.72, pt.z));
+        player.targetPos = clamped;
+        player.targetYaw = null;
+        destRing.position.set(clamped.x, 0.02, clamped.z);
+        destRing.visible = true;
+      }
+    }
+
+    // =========================================================================
+    // 6. COLLISION DETECTION & GUIDED TOUR NAVIGATION
+    // =========================================================================
+    function resolveCollisions(pos) {
+      const r = player.radius;
+      for (let i = 0; i < colliders.length; i++) {
+        const box = colliders[i];
+        const closestX = Math.max(box.minX, Math.min(pos.x, box.maxX));
+        const closestZ = Math.max(box.minZ, Math.min(pos.z, box.maxZ));
+        const dx = pos.x - closestX;
+        const dz = pos.z - closestZ;
+        const distSq = dx * dx + dz * dz;
+
+        if (distSq < r * r) {
+          const dist = Math.sqrt(distSq) || 0.0001;
+          const overlap = r - dist;
+          pos.x += (dx / dist) * overlap;
+          pos.z += (dz / dist) * overlap;
+        }
+      }
+      return pos;
+    }
+
+    function goToArtwork(index) {
+      activeGuidedIndex = (index + artworkRegistry.length) % artworkRegistry.length;
+      const art = artworkRegistry[activeGuidedIndex];
+
+      player.targetPos = art.viewPos.clone();
+      player.targetYaw = art.viewYaw;
+      player.targetPitch = 0;
+
+      destRing.position.set(art.viewPos.x, 0.02, art.viewPos.z);
+      destRing.visible = true;
+
+      updateTourHUD();
+    }
+
+    function updateTourHUD() {
+      const art = artworkRegistry[activeGuidedIndex];
+      document.getElementById('tour-counter').textContent = `Memory • ${activeGuidedIndex + 1} / ${artworkRegistry.length}`;
+      document.getElementById('tour-title').textContent = art.title;
+    }
+
+    // =========================================================================
+    // 7. READ-ONLY PLAQUE MODAL & LOVE LETTER MODAL
+    // =========================================================================
+    const curatorModal = document.getElementById('curator-modal');
+
+    function openCuratorModal(index) {
+      activeGuidedIndex = (index + artworkRegistry.length) % artworkRegistry.length;
+      const art = artworkRegistry[activeGuidedIndex];
+      updateTourHUD();
+
+      if (isPointerLocked) {
+        document.exitPointerLock?.();
+      }
+
+      document.getElementById('modal-wing-badge').textContent = art.wing;
+      document.getElementById('modal-catalog-id').textContent = art.id;
+      document.getElementById('modal-art-title').textContent = art.title;
+      document.getElementById('modal-art-artist').textContent = `${art.artist} • ${art.year}`;
+      document.getElementById('modal-art-medium').textContent = art.medium;
+      document.getElementById('modal-art-dimensions').textContent = art.dimensions;
+      document.getElementById('modal-art-note').textContent = art.note;
+      document.getElementById('modal-art-image').src = art.dataURL;
+
+      curatorModal.classList.remove('hidden');
+      curatorModal.classList.add('flex');
+      isModalOpen = true;
+    }
+
+    function closeCuratorModal() {
+      curatorModal.classList.add('hidden');
+      curatorModal.classList.remove('flex');
+      isModalOpen = false;
+    }
+
+    document.getElementById('btn-close-modal').addEventListener('click', closeCuratorModal);
+    curatorModal.addEventListener('click', (e) => {
+      if (e.target === curatorModal) closeCuratorModal();
+    });
+
+    document.getElementById('modal-prev-btn').addEventListener('click', () => openCuratorModal(activeGuidedIndex - 1));
+    document.getElementById('modal-next-btn').addEventListener('click', () => openCuratorModal(activeGuidedIndex + 1));
+    document.getElementById('modal-walk-btn').addEventListener('click', () => {
+      closeCuratorModal();
+      goToArtwork(activeGuidedIndex);
+    });
+
+    document.getElementById('btn-prev-art').addEventListener('click', () => goToArtwork(activeGuidedIndex - 1));
+    document.getElementById('btn-next-art').addEventListener('click', () => goToArtwork(activeGuidedIndex + 1));
+    document.getElementById('btn-current-art-info').addEventListener('click', () => openCuratorModal(activeGuidedIndex));
+    document.getElementById('btn-inspect-now').addEventListener('click', () => {
+      if (hoveredArtIndex !== null) openCuratorModal(hoveredArtIndex);
+    });
+
+    // Love Letter Modal
+    const letterModal = document.getElementById('letter-modal');
+    document.getElementById('btn-love-letter').addEventListener('click', () => {
+      if (isPointerLocked) document.exitPointerLock?.();
+      letterModal.classList.remove('hidden');
+      letterModal.classList.add('flex');
+    });
+    document.getElementById('btn-close-letter').addEventListener('click', () => {
+      letterModal.classList.add('hidden');
+      letterModal.classList.remove('flex');
+    });
+    letterModal.addEventListener('click', (e) => {
+      if (e.target === letterModal) {
+        letterModal.classList.add('hidden');
+        letterModal.classList.remove('flex');
+      }
+    });
+
+    // Welcome screen dismiss
+    const welcomeOverlay = document.getElementById('welcome-overlay');
+    document.getElementById('btn-enter-gallery').addEventListener('click', () => {
+      welcomeOverlay.style.opacity = '0';
+      setTimeout(() => welcomeOverlay.classList.add('hidden'), 500);
+    });
+
+    // Help modal
+    const helpModal = document.getElementById('help-modal');
+    document.getElementById('btn-help-toggle').addEventListener('click', () => {
+      helpModal.classList.remove('hidden');
+      helpModal.classList.add('flex');
+    });
+    document.getElementById('btn-close-help').addEventListener('click', () => {
+      helpModal.classList.add('hidden');
+      helpModal.classList.remove('flex');
+    });
+    helpModal.addEventListener('click', (e) => {
+      if (e.target === helpModal) {
+        helpModal.classList.add('hidden');
+        helpModal.classList.remove('flex');
+      }
+    });
+
+    let toastTimeout = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      banner.style.opacity = '1';
+      banner.style.transform = 'translate(-50%, 0)';
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        banner.style.opacity = '0';
+        banner.style.transform = 'translate(-50%, -8px)';
+      }, 2600);
+    }
+
+    // =========================================================================
+    // 8. MINI-MAP RADAR RENDERER
+    // =========================================================================
+    const minimapCanvas = document.getElementById('minimap-canvas');
+    const mmCtx = minimapCanvas.getContext('2d');
+
+    function renderMinimap() {
+      const w = minimapCanvas.width;
+      const h = minimapCanvas.height;
+      mmCtx.clearRect(0, 0, w, h);
+
+      const toMapX = (wx) => ((wx + 30) / 60) * (w - 16) + 8;
+      const toMapY = (wz) => ((wz + 12) / 24) * (h - 16) + 8;
+
+      mmCtx.fillStyle = 'rgba(192, 132, 252, 0.1)';
+      mmCtx.strokeStyle = 'rgba(192, 132, 252, 0.4)';
+      mmCtx.lineWidth = 1;
+
+      // West Wing
+      mmCtx.fillRect(toMapX(-28), toMapY(-8), toMapX(-10) - toMapX(-28), toMapY(8) - toMapY(-8));
+      mmCtx.strokeRect(toMapX(-28), toMapY(-8), toMapX(-10) - toMapX(-28), toMapY(8) - toMapY(-8));
+
+      // East Wing
+      mmCtx.fillRect(toMapX(10), toMapY(-8), toMapX(28) - toMapX(10), toMapY(8) - toMapY(-8));
+      mmCtx.strokeRect(toMapX(10), toMapY(-8), toMapX(28) - toMapX(10), toMapY(8) - toMapY(-8));
+
+      // Center Atrium
+      mmCtx.fillStyle = 'rgba(192, 132, 252, 0.16)';
+      mmCtx.fillRect(toMapX(-10), toMapY(-10), toMapX(10) - toMapX(-10), toMapY(10) - toMapY(-10));
+      mmCtx.strokeRect(toMapX(-10), toMapY(-10), toMapX(10) - toMapX(-10), toMapY(10) - toMapY(-10));
+
+      artworkRegistry.forEach((art, idx) => {
+        mmCtx.fillStyle = idx === activeGuidedIndex ? '#c084fc' : 'rgba(255, 255, 255, 0.55)';
+        mmCtx.beginPath();
+        mmCtx.arc(toMapX(art.pos.x), toMapY(art.pos.z), idx === activeGuidedIndex ? 2.8 : 1.7, 0, Math.PI * 2);
+        mmCtx.fill();
+      });
+
+      const px = toMapX(player.pos.x);
+      const py = toMapY(player.pos.z);
+      const heading = -player.yaw - Math.PI / 2;
+
+      mmCtx.save();
+      mmCtx.translate(px, py);
+      mmCtx.rotate(heading);
+
+      mmCtx.fillStyle = 'rgba(192, 132, 252, 0.28)';
+      mmCtx.beginPath();
+      mmCtx.moveTo(0, 0);
+      mmCtx.arc(0, 0, 14, -0.45, 0.45);
+      mmCtx.closePath();
+      mmCtx.fill();
+
+      mmCtx.fillStyle = '#e9d5ff';
+      mmCtx.beginPath();
+      mmCtx.arc(0, 0, 3, 0, Math.PI * 2);
+      mmCtx.fill();
+      mmCtx.restore();
+    }
+
+    // =========================================================================
+    // 9. MAIN ANIMATION LOOP & PROXIMITY DETECTION
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const wingLabelEl = document.getElementById('wing-name');
+    const inspectPromptEl = document.getElementById('inspect-prompt');
+    const promptArtTitleEl = document.getElementById('prompt-art-title');
+    const reticleEl = document.getElementById('reticle');
+
+    function shortestAngleDiff(current, target) {
+      let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return diff;
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      const posArr = floatingParticles.geometry.attributes.position.array;
+      for (let i = 0; i < particleCount; i++) {
+        posArr[i * 3 + 1] += particleSpeeds[i] * dt;
+        if (posArr[i * 3 + 1] > 5.2) {
+          posArr[i * 3 + 1] = 0.3;
+        }
+      }
+      floatingParticles.geometry.attributes.position.needsUpdate = true;
+
+      if (!isModalOpen) {
+        const forward = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        const right = new THREE.Vector3(Math.cos(player.yaw), 0, -Math.sin(player.yaw));
+        const moveVec = new THREE.Vector3();
+
+        if (keys.w || keys.up) moveVec.add(forward);
+        if (keys.s || keys.down) moveVec.sub(forward);
+        if (keys.d || keys.right) moveVec.add(right);
+        if (keys.a || keys.left) moveVec.sub(right);
+
+        if (moveVec.lengthSq() > 0) {
+          moveVec.normalize().multiplyScalar(player.speed * dt);
+          player.pos.add(moveVec);
+          resolveCollisions(player.pos);
+        }
+
+        if (player.targetPos) {
+          const toTarget = new THREE.Vector3().subVectors(player.targetPos, player.pos);
+          toTarget.y = 0;
+          const dist = toTarget.length();
+          if (dist > 0.08) {
+            toTarget.normalize().multiplyScalar(Math.min(dist, 6.2 * dt));
+            player.pos.add(toTarget);
+            resolveCollisions(player.pos);
+          } else {
+            player.pos.copy(player.targetPos);
+            player.targetPos = null;
+            destRing.visible = false;
+          }
+        }
+
+        if (player.targetYaw !== null) {
+          const diff = shortestAngleDiff(player.yaw, player.targetYaw);
+          if (Math.abs(diff) > 0.01) {
+            player.yaw += diff * Math.min(1, 5.5 * dt);
+          } else {
+            player.yaw = player.targetYaw;
+            player.targetYaw = null;
+          }
+        }
+
+        if (player.targetPitch !== null) {
+          const pDiff = player.targetPitch - player.pitch;
+          if (Math.abs(pDiff) > 0.01) {
+            player.pitch += pDiff * Math.min(1, 5.5 * dt);
+          } else {
+            player.pitch = player.targetPitch;
+            player.targetPitch = null;
+          }
+        }
+      }
+
+      const isMoving = (keys.w || keys.a || keys.s || keys.d || keys.up || keys.down || keys.left || keys.right || player.targetPos !== null);
+      const bobOffset = isMoving ? Math.sin(clock.elapsedTime * 9.5) * 0.022 : 0;
+
+      camera.position.set(player.pos.x, player.pos.y + bobOffset, player.pos.z);
+      const euler = new THREE.Euler(player.pitch, player.yaw, 0, 'YXZ');
+      camera.quaternion.setFromEuler(euler);
+
+      if (destRing.visible) {
+        const s = 1 + Math.sin(clock.elapsedTime * 5) * 0.12;
+        destRing.scale.set(s, s, 1);
+      }
+
+      if (player.pos.x < -10) {
+        wingLabelEl.textContent = 'The Hall of Firsts';
+      } else if (player.pos.x > 10) {
+        wingLabelEl.textContent = 'The Wing of Forever';
+      } else {
+        wingLabelEl.textContent = 'The Atrium of Us';
+      }
+
+      const camDir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+      let bestIdx = null;
+      let bestScore = -1;
+
+      artworkRegistry.forEach((art, idx) => {
+        const toArt = new THREE.Vector3(art.pos.x - player.pos.x, 0, art.pos.z - player.pos.z);
+        const dist = toArt.length();
+        if (dist < 4.6) {
+          toArt.normalize();
+          const alignment = camDir.dot(toArt);
+          if (alignment > 0.72 && alignment > bestScore) {
+            bestScore = alignment;
+            bestIdx = idx;
+          }
+        }
+      });
+
+      hoveredArtIndex = bestIdx;
+      if (hoveredArtIndex !== null && !isModalOpen) {
+        promptArtTitleEl.textContent = artworkRegistry[hoveredArtIndex].title;
+        inspectPromptEl.classList.remove('hidden');
+        reticleEl.classList.add('active');
+        if (activeGuidedIndex !== hoveredArtIndex && !player.targetPos) {
+          activeGuidedIndex = hoveredArtIndex;
+          updateTourHUD();
+        }
+      } else {
+        inspectPromptEl.classList.add('hidden');
+        reticleEl.classList.remove('active');
+      }
+
+      renderMinimap();
+      renderer.render(scene, camera);
+    }
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    window.onload = function () {
+      updateTourHUD();
+      animate();
+    };
+  </script>
+</body>
+</html>
